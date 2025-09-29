@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ECHO: Emotional Context Harvester</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        /* CSS: মিনিমাল, ডার্ক-মোড ও ফ্লুইড ডিজাইন */
+        :root {
+            --dark-bg: #1e1e1e;
+            --card-bg: #2d2d30;
+            --text-color: #f0f0f0;
+            --accent-color: #00bcd4; /* সায়ান */
+            --danger-color: #e91e63; /* ম্যাজেন্টা */
+            --shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: var(--dark-bg);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 700px;
+            background-color: var(--card-bg);
+            border-radius: 10px;
+            box-shadow: var(--shadow);
+            padding: 30px;
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--accent-color);
+            margin-bottom: 30px;
+            border-bottom: 2px solid var(--accent-color);
+            padding-bottom: 10px;
+        }
+
+        /* ইনপুট সেকশন */
+        #note-input {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 15px;
+            border: 1px solid #555;
+            border-radius: 5px;
+            background-color: var(--dark-bg);
+            color: var(--text-color);
+            resize: vertical;
+        }
+        
+        /* ইমোশনাল স্কেল */
+        .emotion-scale {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding: 10px;
+            border: 1px dashed #444;
+            border-radius: 5px;
+        }
+
+        .emotion-scale label {
+            font-weight: 700;
+        }
+
+        #emotion-level {
+            -webkit-appearance: none;
+            width: 70%;
+            height: 8px;
+            background: linear-gradient(to right, #e91e63, #ffeb3b, #4caf50); /* নেতিবাচক থেকে ইতিবাচক */
+            border-radius: 4px;
+            outline: none;
+            opacity: 0.7;
+            transition: opacity .2s;
+        }
+
+        #emotion-level:hover {
+            opacity: 1;
+        }
+
+        #emotion-level::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--accent-color);
+            cursor: pointer;
+            box-shadow: 0 0 5px rgba(0, 0, 0, 0.7);
+        }
+
+        #emotion-display {
+            font-weight: 700;
+            color: var(--danger-color);
+            width: 50px;
+            text-align: center;
+        }
+
+        /* বাটন */
+        #add-button {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--accent-color);
+            color: var(--dark-bg);
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 700;
+            transition: background-color 0.3s;
+        }
+
+        #add-button:hover {
+            background-color: #00a6b8;
+        }
+        
+        /* আউটপুট/লিস্ট সেকশন */
+        #log-list {
+            list-style: none;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #444;
+        }
+
+        .log-entry {
+            background-color: var(--dark-bg);
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 5px solid; /* ইমোশন কালার এখানে আসবে */
+        }
+
+        .note-text {
+            flex-grow: 1;
+        }
+
+        .emotion-tag {
+            font-weight: 700;
+            padding: 5px 10px;
+            border-radius: 15px;
+            margin-left: 15px;
+            font-size: 0.8rem;
+        }
+
+        /* রেসপনসিভনেস */
+        @media (max-width: 500px) {
+            .emotion-scale {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            #emotion-level {
+                width: 100%;
+                margin: 10px 0;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <h1>ECHO: ইমোশনাল ট্যাগিং টুল</h1>
+        
+        <textarea id="note-input" rows="4" placeholder="আপনার মুহূর্ত বা চিন্তাটি লিখুন..."></textarea>
+
+        <div class="emotion-scale">
+            <label>তীব্রতা (১: খুব খারাপ -> ১০: খুব ভালো):</label>
+            <input type="range" id="emotion-level" min="1" max="10" value="5">
+            <span id="emotion-display" style="color: white; background-color: gray;">5</span>
+        </div>
+
+        <button id="add-button">ইমোশনাল ট্যাগ সহ রেকর্ড করুন</button>
+
+        <ul id="log-list">
+            </ul>
+    </div>
+
+    <script>
+        // JavaScript কোড: লজিক এবং ইন্টার‍্যাক্টিভিটি
+        
+        const noteInput = document.getElementById('note-input');
+        const emotionLevel = document.getElementById('emotion-level');
+        const emotionDisplay = document.getElementById('emotion-display');
+        const addButton = document.getElementById('add-button');
+        const logList = document.getElementById('log-list');
+
+        // ইমোশন স্কেলের জন্য কালার ফাংশন (১ থেকে ১০)
+        function getColorForEmotion(level) {
+            // HSL (Hue, Saturation, Lightness) ব্যবহার করে কালার তৈরি:
+            // হিউ (Hue) 0 (লাল/খারাপ) থেকে 120 (সবুজ/ভালো) এর মধ্যে পরিবর্তন হবে।
+            const hue = (level - 1) * 120 / 9; 
+            return `hsl(${hue}, 80%, 50%)`;
+        }
+
+        // রেঞ্জ স্লাইডার পরিবর্তন হলে ডিসপ্লে আপডেট করা
+        emotionLevel.addEventListener('input', () => {
+            const level = emotionLevel.value;
+            const color = getColorForEmotion(parseInt(level));
+            emotionDisplay.textContent = level;
+            emotionDisplay.style.backgroundColor = color;
+            emotionDisplay.style.color = (level > 7 || level < 3) ? 'black' : 'white'; // টেক্সট কালার কন্ট্রাস্টের জন্য পরিবর্তন
+        });
+
+        // ডেটা যোগ করার ফাংশন
+        addButton.addEventListener('click', () => {
+            const noteText = noteInput.value.trim();
+            const level = emotionLevel.value;
+
+            if (noteText === '') {
+                alert('অনুগ্রহ করে কিছু লিখুন!');
+                return;
+            }
+
+            const emotionColor = getColorForEmotion(parseInt(level));
+            const timestamp = new Date().toLocaleString('bn-BD', {
+                hour: '2-digit', minute: '2-digit', day: '2-digit', month: 'short'
+            });
+
+            // নতুন লিস্ট আইটেম তৈরি
+            const listItem = document.createElement('li');
+            listItem.classList.add('log-entry');
+            listItem.style.borderLeftColor = emotionColor; // রঙ দিয়ে ইমোশনাল ট্যাগিং
+
+            listItem.innerHTML = `
+                <div class="note-text">
+                    <strong>${timestamp}</strong>: ${noteText}
+                </div>
+                <span class="emotion-tag" style="background-color: ${emotionColor}; color: black;">
+                    ইমোশন: ${level}/10
+                </span>
+            `;
+
+            // লিস্টের শুরুতে নতুন এন্ট্রি যোগ করা (সর্বশেষটি উপরে থাকবে)
+            logList.prepend(listItem);
+
+            // ইনপুট রিসেট করা
+            noteInput.value = '';
+            emotionLevel.value = 5;
+            emotionLevel.dispatchEvent(new Event('input')); // ডিসপ্লে আপডেট করার জন্য ম্যানুয়ালি ইভেন্ট ট্রিগার
+        });
+
+        // পেজ লোড হওয়ার পর ডিসপ্লে ইনিশিয়ালাইজ করা
+        document.addEventListener('DOMContentLoaded', () => {
+             emotionLevel.dispatchEvent(new Event('input'));
+        });
+    </script>
+
+</body>
+</html>
